@@ -1,13 +1,19 @@
 @startuml
 skinparam componentStyle uml2
-title Архітектура системи реєстрації студентів на курси (v1)
+title Архітектура системи реєстрації студентів на курси
 
 actor "Student" as User
 
 rectangle "University Enrollment System" {
-  component "Web UI" as UI
-  
+  component "Web UI" as UI {
+    portout "HTTP out" as uiHttp
+  }
+
   component "Enrollment Backend" as BE {
+    portin "HTTP in" as pHttp
+    portout "email out" as pEmail
+    portout "SQL out" as pSql
+
     package "API (Controllers)" {
       component "Router" as R
       component "CourseController" as CC
@@ -21,38 +27,45 @@ rectangle "University Enrollment System" {
     }
 
     package "Data Access (Repositories)" {
+      component "CourseRepository" as CR
       component "EnrollmentRepository" as ER
+      component "StudentRepository" as SR
     }
   }
 
-  component "Email Provider" as EmailExt
   database "University DB" as DB
 }
 
+component "Email Provider" <<external>> as EmailExt
+
 interface "REST /api" as IRest
-interface "ICourseService" as ICS
-interface "IEnrollmentService" as IES
-interface "IEnrollmentRepo" as IER
+interface "Email API" as IEmail
 interface "SQL" as ISql
 
 User -down-> UI
-UI -down-( IRest
-R -up-() IRest
+uiHttp -down-( IRest
+pHttp -up-() IRest
 
+pHttp -down-> R
 R ..> CC
 R ..> EC
 
-CC -down-( ICS
-CS -up-() ICS
-
-EC -down-( IES
-ES -up-() IES
-
+CC ..> CS
+EC ..> ES
 ES ..> NS
-ES -down-( IER
-ER -up-() IER
 
-NS ..> EmailExt
-ER -down-( ISql
+CS ..> CR
+ES ..> ER
+ES ..> SR
+ES ..> CR
+
+NS -down-> pEmail
+pEmail -down-( IEmail
+EmailExt -up-() IEmail
+
+CR -down-> pSql
+ER -down-> pSql
+SR -down-> pSql
+pSql -down-( ISql
 DB -up-() ISql
 @enduml
