@@ -1,0 +1,58 @@
+@startuml
+skinparam componentStyle uml2
+title Архітектура системи реєстрації студентів на курси (v1)
+
+actor "Student" as User
+
+rectangle "University Enrollment System" {
+  component "Web UI" as UI
+  
+  component "Enrollment Backend" as BE {
+    package "API (Controllers)" {
+      component "Router" as R
+      component "CourseController" as CC
+      component "EnrollmentController" as EC
+    }
+
+    package "Services (Business Logic)" {
+      component "CourseService" as CS
+      component "EnrollmentService" as ES
+      component "NotificationService" as NS
+    }
+
+    package "Data Access (Repositories)" {
+      component "EnrollmentRepository" as ER
+    }
+  }
+
+  component "Email Provider" as EmailExt
+  database "University DB" as DB
+}
+
+interface "REST /api" as IRest
+interface "ICourseService" as ICS
+interface "IEnrollmentService" as IES
+interface "IEnrollmentRepo" as IER
+interface "SQL" as ISql
+
+User -down-> UI
+UI -down-( IRest
+R -up-() IRest
+
+R ..> CC
+R ..> EC
+
+CC -down-( ICS
+CS -up-() ICS
+
+EC -down-( IES
+ES -up-() IES
+
+ES ..> NS
+ES -down-( IER
+ER -up-() IER
+
+NS ..> EmailExt
+ER -down-( ISql
+DB -up-() ISql
+@enduml
